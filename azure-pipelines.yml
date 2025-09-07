@@ -1,0 +1,97 @@
+
+stages:
+- stage: Build
+  jobs:
+  - job: Build
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+    - task: AzureCLI@2
+      displayName: ACR login
+      inputs:
+        azureSubscription: "sc-azure-rm"
+        scriptType: bash
+        scriptLocation: inlineScript
+        inlineScript: |
+          az acr login -n $(acrName)
+    - script: |
+        docker build -t $(acrName).azurecr.io/$(imageName):$(Build.SourceVersion) -f app/Dockerfile app
+        docker push $(acrName).azurecr.io/$(imageName):$(Build.SourceVersion)
+      displayName: Build and push image
+    - task: PublishBuildArtifacts@1
+      displayName: Publish k8s manifests
+      inputs:
+        pathToPublish: k8s
+        ArtifactName: k8s
+
+- stage: Deployprd
+  dependsOn: Build
+  jobs:
+  - deployment: Deployprd
+    environment: prd
+    pool:
+      vmImage: ubuntu-latest
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - download: current
+            artifact: k8s
+
+          - task: AzureCLI@2
+            displayName: Set AKS Context
+            inputs:
+              azureSubscription: "sc-azure-rm"
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                az aks get-credentials -g aks-rg-prd -n aks-prd --overwrite-existing
+
+          # Install NGINX ingress via manifests
+          - task: Bash@3
+            displayName: Deploy ingress-nginx via Helm
+            inputs:
+              targetType: inline
+              script: |
+                kubectl apply -f $(Pipeline.Workspace)/k8s/ns-ingress.yaml
+                helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+                helm repo update
+                helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx \
+                  --namespace ingress-nginx \
+                  --set controller.service.type=LoadBalancer \
+                  --set controller.replicaCount=2 \
+                  --set-string controller.service.annotations."service\.beta\.kubernetes\.io/azure-load-balancer-health-probe-request-path"=/healthz
+                kubectl rollout status deployment ingress-nginx-controller -n ingress-nginx
+          - task: Bash@3
+            displayName: Install cert-manager and ClusterIssuer
+            inputs:
+              targetType: inline
+              script: |
+                kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.14.5/cert-manager.crds.yaml
+                helm repo add jetstack https://charts.jetstack.io
+                helm repo update
+                helm upgrade --install cert-manager jetstack/cert-manager \
+                  --namespace cert-manager --create-namespace \
+                  --version v1.14.5
+                sed -i "s|CERT_EMAIL|$(certEmail)|g" $(Pipeline.Workspace)/k8s/cert-issuer.yaml
+                kubectl apply -f $(Pipeline.Workspace)/k8s/cert-issuer.yaml
+
+          # Deploy app
+          - task: Kubernetes@1
+            displayName: Apply Namespace
+            inputs:
+              connectionType: None
+              command: apply
+              useConfigurationFile: true
+              configuration: "$(Pipeline.Workspace)/k8s/ns-webapp.yaml"
+
+          - task: Bash@3
+            displayName: Deploy App
+            inputs:
+              targetType: inline
+              script: |
+                sed -i "s|REPLACE_IMAGE|$(acrName).azurecr.io/$(imageName):$(Build.SourceVersion)|g" $(Pipeline.Workspace)/k8s/deployment.yaml
+                sed -i "s|REPLACE_HOST|$(ingressHost)|g" $(Pipeline.Workspace)/k8s/ingress.yaml
+                kubectl apply -f $(Pipeline.Workspace)/k8s/deployment.yaml
+                kubectl apply -f $(Pipeline.Workspace)/k8s/service.yaml
+                kubectl apply -f $(Pipeline.Workspace)/k8s/ingress.yaml
