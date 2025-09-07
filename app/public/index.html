@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Azure DevOps ➜ AKS (Terraform)</title>
+  <link rel="icon" href="/favicon.ico" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-content">
+      <h1>Azure DevOps ➜ Azure AKS</h1>
+      <p class="subtitle">Terraform • AKS • ACR • Ingress • Monitoring</p>
+      <div class="badges">
+        <img src="https://img.shields.io/badge/Terraform-1.5%2B-7B42BC?logo=terraform&logoColor=white" alt="Terraform" />
+        <img src="https://img.shields.io/badge/Azure-Subscription-0078D4?logo=microsoft-azure&logoColor=white" alt="Azure" />
+        <img src="https://img.shields.io/badge/AKS-Managed%20Kubernetes-0078D4?logo=kubernetes&logoColor=white" alt="AKS" />
+        <img src="https://img.shields.io/badge/Azure%20DevOps-Repos%20%26%20Pipelines-0078D7?logo=azure-devops&logoColor=white" alt="Azure DevOps" />
+        <img src="https://img.shields.io/badge/ACR-Container%20Registry-0078D4?logo=docker&logoColor=white" alt="ACR" />
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="grid">
+      <article class="card">
+        <h2>Key Highlights</h2>
+        <ul>
+          <li><strong>IaC</strong> with Terraform for VNet, AKS, ACR, and more</li>
+          <li><strong>CI/CD</strong> via Azure Repos + Pipelines</li>
+          <li><strong>Ingress</strong> with NGINX and Azure Load Balancer</li>
+          <li><strong>Observability</strong> via Prometheus + Grafana</li>
+          <li><strong>DNS</strong> with Azure DNS for public exposure</li>
+        </ul>
+      </article>
+      <article class="card">
+        <h2>DevOps Workflow</h2>
+        <ul class="checklist">
+          <li>Infrastructure with Terraform</li>
+          <li>Image management using ACR</li>
+          <li>Automated deploys via Azure DevOps</li>
+          <li>Monitoring with Prometheus + Grafana</li>
+          <li>Scalable delivery on AKS + Ingress</li>
+        </ul>
+      </article>
+    </section>
+
+    <section class="image-card">
+      <img src="/architecture.png" alt="Azure DevOps to AKS architecture" />
+      <em>End‑to‑end view: Azure DevOps CI/CD Pipeline to AKS with ACR, Ingress, and Monitoring</em>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a href="/healthz" class="pill">Cluster Health</a>
+    <span>© <span id="year"></span> Azure DevOps ➜ AKS</span>
+  </footer>
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
+
+

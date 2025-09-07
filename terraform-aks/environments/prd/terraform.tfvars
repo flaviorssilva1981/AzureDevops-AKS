@@ -1,0 +1,11 @@
+rg_name        = "aks-rg-prd"
+location       = "eastus"
+vnet_name      = "aks-vnet-prd"
+cluster_name   = "aks-prd"
+dns_prefix     = "aksprd"
+node_count     = 2
+node_vm_size   = "Standard_B2s"
+acr_name       = "gugaacrprd001"
+acr_sku        = "Basic"
+acr_admin_enabled = false
+acr_public_network_access_enabled = true
